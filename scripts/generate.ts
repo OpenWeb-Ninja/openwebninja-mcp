@@ -22,7 +22,8 @@ const DEFAULT_HOST = "https://api.openwebninja.com";
 
 // Superseded v1 specs: realtime_product_search.yaml (paths suffixed `-v2`),
 // realtime_web_search.yaml and waze.yaml (v1 /alerts-and-jams; v2 splits it into /alerts
-// and /jams on the same /waze base path). Their v2 surface lives in the `-v2.yaml` file,
+// and /jams on the same /waze base path), realtime_image_search.yaml (v1 keeps url and
+// thumbnail_url swapped for existing customers; v2 on /realtime-image-search/v2, OPE-1300). Their v2 surface lives in the `-v2.yaml` file,
 // which takes the same tool id (see toolId) and is the docs' "v2 (current)", so we ship
 // v2 only.
 //
@@ -43,6 +44,7 @@ const SKIP_FILES = new Set([
   "realtime_product_search.yaml",
   "realtime_web_search.yaml",
   "waze.yaml",
+  "realtime_image_search.yaml",
   "realtime_ecommerce_data.yaml",
   "realtime_real_estate_data.yaml",
   "realtime_jobs_data.yaml",

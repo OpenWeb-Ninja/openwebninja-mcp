@@ -71,7 +71,7 @@ export const descriptions: Record<string, ApiHint> = {
     summary:
       "Google Maps business and place data: search businesses, search by area/coordinates/nearby, plus full details, reviews, photos, posts, autocomplete and reverse geocoding. Includes contact info where available.",
     whenToUse:
-      "The primary tool for live local business and place lookups (Google Maps source). To build a dataset of every business matching a query or area, use local_business_database. For Yelp use yelp_business_data; for Trustpilot reviews use trustpilot_company_and_reviews.",
+      "The primary tool for live local business and place lookups (Google Maps source). To build a dataset of every business matching a query or area, use local_business_database. For Yelp use yelp_business_data; for Tripadvisor hotels, restaurants and attractions use realtime_tripadvisor_data; for Trustpilot reviews use trustpilot_company_and_reviews.",
   },
   local_business_database: {
     summary:
@@ -81,7 +81,14 @@ export const descriptions: Record<string, ApiHint> = {
   },
   yelp_business_data: {
     summary: "Yelp business search, business details, and Yelp reviews.",
-    whenToUse: "Use for Yelp specifically. For Google Maps businesses use local_business_data.",
+    whenToUse:
+      "Use for Yelp specifically. For Tripadvisor hotels, restaurants and attractions use realtime_tripadvisor_data; for Google Maps businesses use local_business_data.",
+  },
+  realtime_tripadvisor_data: {
+    summary:
+      "Tripadvisor travel data: search cities, hotels, restaurants and attractions by name, list a city's hotels, restaurants or things to do (ratings, ranking, prices, cuisines, Travelers' Choice), plus a location's full details, photos and traveler reviews with owner responses.",
+    whenToUse:
+      "Use for Tripadvisor specifically (hotels, restaurants, attractions). For Yelp use yelp_business_data; for Google Maps businesses use local_business_data.",
   },
   trustpilot_company_and_reviews: {
     summary: "Trustpilot company search, company details, reviews, and category company listings.",
@@ -137,7 +144,7 @@ export const descriptions: Record<string, ApiHint> = {
   realtime_amazon_data: {
     summary:
       "Amazon product data: search, products by category, product details/offers/reviews, best sellers, deals, seller and influencer data, ASIN-to-GTIN and more.",
-    whenToUse: "Use for Amazon specifically. For multi-retailer Google Shopping use realtime_product_search; for Walmart/eBay/AliExpress/Costco/Wayfair/Home Depot/Lowe's use their dedicated tools.",
+    whenToUse: "Use for Amazon specifically. For multi-retailer Google Shopping use realtime_product_search; for Walmart/Target/eBay/AliExpress/Costco/Best Buy/Wayfair/Home Depot/Lowe's use their dedicated tools.",
   },
   realtime_product_search: {
     summary:
@@ -146,6 +153,13 @@ export const descriptions: Record<string, ApiHint> = {
   },
   real_time_walmart_data: {
     summary: "Walmart product search, products by category, product details, offers and reviews.",
+    whenToUse: "Use for Walmart specifically. For Target use realtime_target_data; for Best Buy use realtime_bestbuy_data.",
+  },
+  realtime_target_data: {
+    summary:
+      "Target product data: search, products by category, product details by TCIN (prices, variants, availability, specifications), product reviews, a store locator by US ZIP code, and store details.",
+    whenToUse:
+      "Use for Target specifically. For Walmart use real_time_walmart_data; for Best Buy use realtime_bestbuy_data; for cross-retailer comparison use realtime_product_search.",
   },
   real_time_ebay_data: {
     summary: "eBay product search, products by category, product details and seller feedback across eBay domains.",
@@ -157,6 +171,12 @@ export const descriptions: Record<string, ApiHint> = {
   },
   realtime_costco_data: {
     summary: "Costco product search and product details.",
+  },
+  realtime_bestbuy_data: {
+    summary:
+      "Best Buy product data: search, product details by SKU (price, regular price and savings, specifications, variants, availability), product reviews, similar products, and trending products.",
+    whenToUse:
+      "Use for Best Buy specifically. For Target use realtime_target_data; for Walmart use real_time_walmart_data; for cross-retailer comparison use realtime_product_search.",
   },
   realtime_homedepot_data: {
     summary: "Home Depot product search, products by category, product details, item lookup by SKU or model number, and product reviews.",
