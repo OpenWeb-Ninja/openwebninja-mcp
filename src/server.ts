@@ -3,7 +3,7 @@ import { CallToolRequestSchema, ListToolsRequestSchema } from "@modelcontextprot
 import { Ajv, type ValidateFunction } from "ajv";
 import { manifest, type ApiDef, type OperationDef } from "./lib/manifest.js";
 import { descriptions } from "./lib/descriptions.js";
-import { callOperation, subscribeFree } from "./lib/client.js";
+import { callOperation, envApiKey, subscribeFree } from "./lib/client.js";
 import { OwnApiError, toolError, toolResult } from "./lib/errors.js";
 
 // useDefaults is OFF: these tools are passthrough proxies and several OpenAPI specs carry
@@ -87,9 +87,21 @@ const SUBSCRIBE_TOOL = {
   },
 };
 
-export function createServer(): Server {
+export const SERVER_VERSION = "0.7.1";
+
+export interface CreateServerOptions {
+  /**
+   * Returns the OpenWeb Ninja API key every tool call is made with. Defaults to
+   * OPENWEBNINJA_API_KEY from the environment (the stdio server). The hosted server passes
+   * the key of the HTTP request being served, so each call bills the caller's own key.
+   */
+  getApiKey?: () => string;
+}
+
+export function createServer(options: CreateServerOptions = {}): Server {
+  const getApiKey = options.getApiKey || envApiKey;
   const server = new Server(
-    { name: "openwebninja", version: "0.7.1" },
+    { name: "openwebninja", version: SERVER_VERSION },
     { capabilities: { tools: {} } }
   );
 
@@ -114,7 +126,7 @@ export function createServer(): Server {
         return toolError('Missing "api_id" for subscribe. Pass the id of the API/tool to subscribe to.');
       }
       try {
-        const result = await subscribeFree(apiId);
+        const result = await subscribeFree(apiId, getApiKey());
         return toolResult({ subscribed: apiId, result });
       } catch (e) {
         return toolError(
@@ -149,7 +161,7 @@ export function createServer(): Server {
     }
 
     try {
-      const result = await callOperation(api.basePath, op, opArgs);
+      const result = await callOperation(api.basePath, op, opArgs, getApiKey());
       return toolResult(result);
     } catch (e) {
       if (e instanceof OwnApiError) {
