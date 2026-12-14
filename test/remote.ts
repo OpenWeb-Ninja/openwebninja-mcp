@@ -20,10 +20,13 @@ if (!KEY) {
 const EXPECTED_TOOLS = manifest.apis.length + 1;
 const hide = (s: string) => s.split(KEY).join("<key>").split(encodeURIComponent(KEY)).join("<key>");
 
-const CALLS: Array<{ name: string; arguments: Record<string, unknown>; check: (data: any) => string }> = [
+// Each key form runs a different JSearch query, so the four runs are independent of each other.
+const CITIES = ["chicago", "boston", "seattle", "denver"];
+
+const CALLS = (i: number): Array<{ name: string; arguments: Record<string, unknown>; check: (data: any) => string }> => [
   {
     name: "jsearch",
-    arguments: { operation: "search_v2", args: { query: "registered nurse in chicago", num_pages: 1 } },
+    arguments: { operation: "search_v2", args: { query: `registered nurse in ${CITIES[i % CITIES.length]}`, num_pages: 1 } },
     check: (d) => {
       const jobs = Array.isArray(d) ? d : d?.jobs || [];
       if (!jobs.length) throw new Error("no jobs");
@@ -80,7 +83,7 @@ async function main() {
     check("no key -> HTTP 401", res.status === 401, `${res.status} ${body.slice(0, 120)}`);
   }
 
-  for (const form of FORMS) {
+  for (const [i, form] of FORMS.entries()) {
     console.log(`\n== ${form.label}: ${hide(form.url)}`);
     const transport = new StreamableHTTPClientTransport(new URL(form.url), {
       requestInit: form.headers ? { headers: form.headers } : undefined,
@@ -96,7 +99,7 @@ async function main() {
       const list = await client.listTools();
       check(`tools/list = ${EXPECTED_TOOLS}`, list.tools.length === EXPECTED_TOOLS, `${list.tools.length} tools (${Date.now() - t} ms)`);
 
-      for (const c of CALLS) {
+      for (const c of CALLS(i)) {
         t = Date.now();
         try {
           const r: any = await client.callTool({ name: c.name, arguments: c.arguments });
