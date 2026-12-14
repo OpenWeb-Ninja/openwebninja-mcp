@@ -5,3 +5,5 @@ openapi-cache/
 .env
 .DS_Store
 eval/results/
+dist-lambda/
+dist-lambda.packaged.yaml

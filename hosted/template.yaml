@@ -1,0 +1,120 @@
+AWSTemplateFormatVersion: '2010-09-09'
+Transform: AWS::Serverless-2016-10-31
+Description: >
+  OpenWeb Ninja hosted MCP server (mcp.openwebninja.com). A stateless Streamable HTTP
+  MCP endpoint: a regional Lambda behind an API Gateway REST API. Each request carries
+  the customer's own OpenWeb Ninja API key, and every tool call goes to
+  api.openwebninja.com with that key, so billing, quotas and rate limits are the
+  customer's, exactly as with a direct API call. No key of our own is configured.
+  REST API rather than HTTP API: tool calls can run past 30s (the HTTP API ceiling);
+  this account's REST integration-timeout quota is 90s.
+
+Parameters:
+  DomainName:
+    Type: String
+    Default: mcp.openwebninja.com
+  HostedZoneId:
+    Type: String
+    Description: Route53 public hosted zone of the domain (scripts/deploy-hosted.sh looks it up).
+
+# Cost Explorer tags, the same keys every OWN resource carries.
+Globals:
+  Function:
+    Runtime: nodejs24.x
+    Architectures: [arm64]
+    MemorySize: 512
+    # Above the 90s gateway ceiling so the gateway, not the function, decides a timeout.
+    Timeout: 100
+    Tags:
+      ApiProduct: platform:mcp
+      ProjectNamespace: mcp
+      Component: backend
+      Stage: Prod
+
+Resources:
+  McpCertificate:
+    Type: AWS::CertificateManager::Certificate
+    Properties:
+      DomainName: !Ref DomainName
+      ValidationMethod: DNS
+      DomainValidationOptions:
+        - DomainName: !Ref DomainName
+          HostedZoneId: !Ref HostedZoneId
+      Tags:
+        - { Key: ApiProduct, Value: 'platform:mcp' }
+        - { Key: ProjectNamespace, Value: mcp }
+
+  McpApi:
+    Type: AWS::Serverless::Api
+    Properties:
+      Name: mcp-openwebninja
+      StageName: v1
+      Tags:
+        ApiProduct: platform:mcp
+        ProjectNamespace: mcp
+        Component: gateway
+        Stage: Prod
+      OpenApiVersion: '3.0.1'
+      EndpointConfiguration:
+        Type: REGIONAL
+      # tools/list is ~100 KB of JSON: gzip it for clients that accept it.
+      MinimumCompressionSize: 1024
+      # Access and execution logging stay OFF: the path of /<key>/mcp holds a customer key.
+      MethodSettings:
+        - ResourcePath: '/*'
+          HttpMethod: '*'
+          ThrottlingRateLimit: 100
+          ThrottlingBurstLimit: 200
+      Domain:
+        DomainName: !Ref DomainName
+        CertificateArn: !Ref McpCertificate
+        EndpointConfiguration: REGIONAL
+        SecurityPolicy: TLS_1_2
+        Route53:
+          HostedZoneId: !Ref HostedZoneId
+
+  McpFunctionLogs:
+    Type: AWS::Logs::LogGroup
+    Properties:
+      LogGroupName: /aws/lambda/mcp-openwebninja-server
+      RetentionInDays: 30
+
+  McpFunction:
+    Type: AWS::Serverless::Function
+    DependsOn: McpFunctionLogs
+    Properties:
+      FunctionName: mcp-openwebninja-server
+      Description: OpenWeb Ninja hosted MCP server (Streamable HTTP, stateless). Source openwebninja-mcp src/lambda.ts.
+      CodeUri: ../dist-lambda/
+      Handler: index.handler
+      # Caps hosted MCP so a burst of slow tool calls can never take the account's Lambda
+      # concurrency away from the API functions themselves.
+      ReservedConcurrentExecutions: 25
+      Environment:
+        Variables:
+          OPENWEBNINJA_MCP_USER_AGENT: openwebninja-mcp-hosted
+      Events:
+        Proxy:
+          Type: Api
+          Properties:
+            RestApiId: !Ref McpApi
+            Path: /{proxy+}
+            Method: ANY
+            TimeoutInMillis: 90000
+        Root:
+          Type: Api
+          Properties:
+            RestApiId: !Ref McpApi
+            Path: /
+            Method: ANY
+            TimeoutInMillis: 90000
+
+Outputs:
+  Endpoint:
+    Description: MCP endpoint on the custom domain
+    Value: !Sub 'https://${DomainName}/mcp'
+  ExecuteApiEndpoint:
+    Description: MCP endpoint on the AWS-assigned URL
+    Value: !Sub 'https://${McpApi}.execute-api.${AWS::Region}.amazonaws.com/v1/mcp'
+  FunctionName:
+    Value: !Ref McpFunction

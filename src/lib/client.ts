@@ -3,8 +3,14 @@ import type { OperationDef } from "./manifest.js";
 
 const DEFAULT_HOST = "https://api.openwebninja.com";
 const DEFAULT_PORTAL_API = "https://rpuo5v9cbe.execute-api.us-east-1.amazonaws.com/v1";
+// The hosted server sets OPENWEBNINJA_MCP_USER_AGENT so its traffic can be told apart upstream.
+const USER_AGENT = process.env.OPENWEBNINJA_MCP_USER_AGENT || "openwebninja-mcp";
 
-function apiKey(): string {
+/**
+ * The API key for the local (stdio) server: OPENWEBNINJA_API_KEY from the environment.
+ * The hosted server never calls this; it passes each request's own key instead.
+ */
+export function envApiKey(): string {
   const key = process.env.OPENWEBNINJA_API_KEY;
   if (!key) {
     throw new OwnApiError(
@@ -22,7 +28,8 @@ function root(): string {
 export async function callOperation(
   basePath: string,
   op: OperationDef,
-  args: Record<string, any>
+  args: Record<string, any>,
+  apiKey: string
 ): Promise<unknown> {
   let p = op.path;
   for (const name of op.pathParams) {
@@ -44,9 +51,9 @@ export async function callOperation(
   }
 
   const headers: Record<string, string> = {
-    "x-api-key": apiKey(),
+    "x-api-key": apiKey,
     Accept: "application/json",
-    "User-Agent": "openwebninja-mcp",
+    "User-Agent": USER_AGENT,
   };
 
   let body: string | undefined;
@@ -113,16 +120,16 @@ const SUBSCRIBE_ID_OVERRIDES: Record<string, string> = {
  * Subscribe the current API key to an API's free (BASIC) tier via the dev-portal backend.
  * Free tier only; the backend never touches Stripe and refuses to downgrade an active paid sub.
  */
-export async function subscribeFree(apiId: string, planKey = "basic"): Promise<unknown> {
+export async function subscribeFree(apiId: string, apiKey: string, planKey = "basic"): Promise<unknown> {
   let res: Response;
   try {
     res = await fetch(`${portalRoot()}/self-subscribe-free`, {
       method: "POST",
       headers: {
-        "x-api-key": apiKey(),
+        "x-api-key": apiKey,
         "Content-Type": "application/json",
         Accept: "application/json",
-        "User-Agent": "openwebninja-mcp",
+        "User-Agent": USER_AGENT,
       },
       body: JSON.stringify({ api_id: SUBSCRIBE_ID_OVERRIDES[apiId] || apiId, plan_key: planKey }),
     });

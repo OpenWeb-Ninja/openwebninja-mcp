@@ -39,10 +39,14 @@
     "sync": "tsx scripts/sync-openapi.ts",
     "generate": "tsx scripts/generate.ts",
     "build": "tsc",
+    "bundle:lambda": "esbuild src/lambda.ts --bundle --platform=node --target=node22 --format=cjs --outfile=dist-lambda/index.js && echo '{\"type\":\"commonjs\"}' > dist-lambda/package.json",
     "dev": "tsx src/index.ts",
+    "dev:http": "tsx src/http-local.ts",
     "inspect": "npx @modelcontextprotocol/inspector tsx src/index.ts",
     "eval": "node eval/run.mjs",
-    "prepublishOnly": "npm run build"
+    "prepublishOnly": "npm run build",
+    "test:http": "tsx --test test/http.test.ts",
+    "deploy:hosted": "bash scripts/deploy-hosted.sh"
   },
   "dependencies": {
     "@modelcontextprotocol/sdk": "^1.12.0",
@@ -51,6 +55,7 @@
   "devDependencies": {
     "@types/js-yaml": "^4.0.9",
     "@types/node": "^22.0.0",
+    "esbuild": "^0.28.0",
     "js-yaml": "^4.1.0",
     "tsx": "^4.19.0",
     "typescript": "^5.6.0"
