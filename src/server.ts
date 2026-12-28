@@ -87,7 +87,7 @@ const SUBSCRIBE_TOOL = {
   },
 };
 
-export const SERVER_VERSION = "0.7.1";
+export const SERVER_VERSION = "0.7.2";
 
 export interface CreateServerOptions {
   /**
