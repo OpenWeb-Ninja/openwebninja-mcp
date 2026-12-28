@@ -1,0 +1,32 @@
+name: mcp-registry
+
+# Publishes server.json to the official MCP Registry. GitHub's own identity token proves the org, so nobody has to
+# sign in by hand. Run it after `npm publish`: the registry checks that the npm version in server.json exists.
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths: [server.json]
+
+permissions:
+  id-token: write
+  contents: read
+
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - name: skip when npm does not have this version yet
+        id: npm
+        run: |
+          v=$(jq -r .version server.json); p=$(jq -r '.packages[0].identifier' server.json)
+          if npm view "$p@$v" version >/dev/null 2>&1; then echo "ok=true" >> "$GITHUB_OUTPUT"
+          else echo "::warning::$p@$v is not on npm yet: publish it there, then run this workflow by hand"; echo "ok=false" >> "$GITHUB_OUTPUT"; fi
+      - name: publish
+        if: steps.npm.outputs.ok == 'true'
+        run: |
+          curl -fsSL "https://github.com/modelcontextprotocol/registry/releases/latest/download/mcp-publisher_linux_amd64.tar.gz" | tar xz mcp-publisher
+          ./mcp-publisher login github-oidc
+          ./mcp-publisher publish
