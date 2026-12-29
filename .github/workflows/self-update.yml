@@ -1,0 +1,75 @@
+name: self-update
+
+# Regenerates the MCP tool manifest from the live catalog and redeploys the hosted
+# server, so a newly-live own-x API becomes a tool with no human in the loop. This is
+# the ACTIVE counterpart to catalog-drift.yml (which only alerts): own-x's release
+# dispatches `catalog-updated` here, and a daily backup schedule + manual run cover the
+# rest. Assumes a least-privilege per-repo OIDC role (no long-lived AWS key).
+
+on:
+  repository_dispatch:
+    types: [catalog-updated]
+  workflow_dispatch:
+  schedule:
+    - cron: '5 6 * * *' # backup, just before catalog-drift (6:17) would flag it
+
+permissions:
+  id-token: write # assume the AWS deploy role via GitHub OIDC
+  contents: write # commit the regenerated manifest back to main
+
+concurrency:
+  group: mcp-self-update
+  cancel-in-progress: false
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: npm ci
+
+      - name: assume the deploy role
+        uses: aws-actions/configure-aws-credentials@v4
+        with:
+          role-to-assume: arn:aws:iam::850551523719:role/openwebninja-mcp-github-actions
+          aws-region: us-east-1
+
+      - name: regenerate the tool manifest from the live catalog
+        run: npm run sync && npm run generate
+
+      - name: commit the regenerated manifest and bump the npm version if it changed
+        run: |
+          if git diff --quiet -- src/generated/manifest.ts; then
+            echo "manifest already current"
+          else
+            git config user.name  "openwebninja-bot"
+            git config user.email "bot@openwebninja.com"
+            git add src/generated/manifest.ts
+            git commit -m "mcp: re-sync tool manifest from live catalog [self-update]"
+            # Bump the patch version so publish-npm.yml's schedule republishes the
+            # package with the new tools (its */30 cron publishes any unpublished
+            # package.json version — no trigger-chaining, no token needed).
+            npm version patch --no-git-tag-version
+            git add package.json package-lock.json
+            git commit -m "mcp: bump version for the re-synced manifest [self-update]"
+            git push origin HEAD:main \
+              || echo "::warning::could not push to main (branch protection?); the hosted deploy proceeds, catalog-drift will flag the repo drift"
+          fi
+
+      - name: deploy the hosted server
+        env:
+          MCP_DEPLOY_BUCKET: aws-sam-cli-managed-default-samclisourcebucket-fh36icnf2ym0
+        run: npm run deploy:hosted
+
+      - name: verify the live endpoint answers the MCP handshake
+        run: |
+          set -euo pipefail
+          out="$(curl -fsS -X POST https://mcp.openwebninja.com/mcp \
+            -H 'content-type: application/json' \
+            -H 'accept: application/json, text/event-stream' \
+            -d '{"jsonrpc":"2.0","id":1,"method":"initialize","params":{"protocolVersion":"2025-06-18","capabilities":{},"clientInfo":{"name":"self-update-smoke","version":"1"}}}')"
+          echo "$out" | grep -q '"serverInfo"' && echo "MCP live: initialize OK"
