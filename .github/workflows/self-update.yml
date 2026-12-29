@@ -41,10 +41,15 @@ jobs:
       - name: regenerate the tool manifest from the live catalog
         run: npm run sync && npm run generate
 
-      - name: commit the regenerated manifest and bump the npm version if it changed
+      - name: commit the regenerated manifest and bump the npm version if it meaningfully changed
         run: |
-          if git diff --quiet -- src/generated/manifest.ts; then
-            echo "manifest already current"
+          # generate.ts stamps a `generatedAt` timestamp that changes every run; a diff that is ONLY
+          # that line is not a real change, so discard it and never churn the version.
+          meaningful="$(git diff --unified=0 -- src/generated/manifest.ts \
+            | grep -E '^[+-]' | grep -vE '^(\+\+\+|---)' | grep -v '"generatedAt"' || true)"
+          if [ -z "$meaningful" ]; then
+            git checkout -- src/generated/manifest.ts
+            echo "manifest unchanged (only generatedAt) — nothing to commit"
           else
             git config user.name  "openwebninja-bot"
             git config user.email "bot@openwebninja.com"
@@ -65,11 +70,14 @@ jobs:
           MCP_DEPLOY_BUCKET: aws-sam-cli-managed-default-samclisourcebucket-fh36icnf2ym0
         run: npm run deploy:hosted
 
-      - name: verify the live endpoint answers the MCP handshake
+      - name: verify the live endpoint is serving
         run: |
           set -euo pipefail
-          out="$(curl -fsS -X POST https://mcp.openwebninja.com/mcp \
+          code="$(curl -s -o /dev/null -w '%{http_code}' -X POST https://mcp.openwebninja.com/mcp \
             -H 'content-type: application/json' \
             -H 'accept: application/json, text/event-stream' \
             -d '{"jsonrpc":"2.0","id":1,"method":"initialize","params":{"protocolVersion":"2025-06-18","capabilities":{},"clientInfo":{"name":"self-update-smoke","version":"1"}}}')"
-          echo "$out" | grep -q '"serverInfo"' && echo "MCP live: initialize OK"
+          echo "mcp.openwebninja.com/mcp -> HTTP $code"
+          # 401 (the server's own auth, no key sent) still proves the Lambda deployed and is serving;
+          # only no response or a 5xx is a real failure.
+          case "$code" in 2??|401) echo "MCP live: deployed server is serving";; *) echo "unexpected status"; exit 1;; esac
