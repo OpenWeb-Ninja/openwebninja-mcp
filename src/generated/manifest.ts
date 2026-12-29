@@ -3,7 +3,7 @@ const manifest: any = {
   "generatedAt": "2026-12-28T19:05:54.795Z",
   "defaultHost": "https://api.openwebninja.com",
   "apiCount": 56,
-  "operationCount": 259,
+  "operationCount": 260,
   "apis": [
     {
       "id": "ai_overviews",
@@ -7196,6 +7196,65 @@ const manifest: any = {
               "fields": {
                 "type": "string",
                 "description": "A comma separated list of product fields to include in the response (field projection).  \n  By default all fields are returned."
+              }
+            },
+            "required": [
+              "query"
+            ]
+          }
+        },
+        "search_suggestions": {
+          "method": "GET",
+          "path": "/search-suggestions",
+          "summary": "Search Suggestions",
+          "description": "Get the keyword suggestions Amazon shows in the search box (autocomplete) for a search term, in the same order as they appear on Amazon. Useful for keyword research and for checking which suggested keywords are active for a search term on a specific Amazon domain.",
+          "pathParams": [],
+          "queryParams": [
+            "query",
+            "country",
+            "language"
+          ],
+          "bodyParams": [],
+          "inputSchema": {
+            "type": "object",
+            "properties": {
+              "query": {
+                "type": "string",
+                "description": "Search term (or the beginning of one) to get suggestions for."
+              },
+              "country": {
+                "type": "string",
+                "default": "US",
+                "enum": [
+                  "US",
+                  "AU",
+                  "BR",
+                  "CA",
+                  "FR",
+                  "DE",
+                  "IN",
+                  "IT",
+                  "MX",
+                  "NL",
+                  "SG",
+                  "ES",
+                  "TR",
+                  "AE",
+                  "GB",
+                  "JP",
+                  "SA",
+                  "PL",
+                  "SE",
+                  "BE",
+                  "EG",
+                  "ZA",
+                  "IE"
+                ],
+                "description": "Sets the Amazon domain and marketplace country to get suggestions from."
+              },
+              "language": {
+                "type": "string",
+                "description": "Language preference, as supported by the Amazon domain of the selected country (e.g. `fr_FR`, `en_GB`). Defaults to the main language of the Amazon domain."
               }
             },
             "required": [
