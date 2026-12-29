@@ -1,0 +1,66 @@
+name: publish-npm
+
+# Publishes @openwebninja/mcp-server to npm with NO token, using npm "Trusted Publishing"
+# (OIDC from GitHub Actions). This is the same tokenless pattern mcp-registry.yml already uses.
+#
+# One-time setup by a package maintainer on npmjs.com (no code, done once, never again):
+#   npmjs.com -> the @openwebninja/mcp-server package -> Settings -> Trusted publishing ->
+#   "Select your publisher" -> GitHub Actions, then fill:
+#     Organization or user = OpenWeb-Ninja
+#     Repository           = openwebninja-mcp
+#     Workflow filename    = publish-npm.yml
+#     Environment name     = (leave blank)
+#   -> save. The first CI publish must land within 2 days of saving, or the config expires.
+#
+# After that, every version bump merged to main publishes itself — no npm token, no :8508 click.
+#
+# Triggers:
+#   - push to main that touches package.json (the version bump the self-update commits);
+#   - a 30-minute schedule — the bridge that publishes the already-committed version the first
+#     time, right after the publisher is configured (and the safety net thereafter);
+#   - manual dispatch.
+# Every run is a cheap no-op once that exact version is already on npm.
+
+on:
+  push:
+    branches: [main]
+    paths: [package.json]
+  workflow_dispatch:
+  schedule:
+    - cron: '*/30 * * * *'
+
+permissions:
+  id-token: write   # required for npm OIDC trusted publishing
+  contents: read
+
+concurrency:
+  group: publish-npm
+  cancel-in-progress: false
+
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'                         # >= 22.14, required by trusted publishing
+          registry-url: 'https://registry.npmjs.org'
+      - name: publish when this version is new
+        run: |
+          set +e
+          PKG=$(jq -r .name package.json); V=$(jq -r .version package.json)
+          if npm view "$PKG@$V" version >/dev/null 2>&1; then
+            echo "::notice::$PKG@$V already on npm — nothing to publish"; exit 0
+          fi
+          npm install -g npm@latest >/dev/null 2>&1   # >= 11.5.1, for OIDC trusted publishing
+          npm ci
+          out=$(npm publish 2>&1); rc=$?
+          echo "$out"
+          if [ "$rc" -eq 0 ]; then echo "::notice::published $PKG@$V"; exit 0; fi
+          if echo "$out" | grep -qiE 'trusted|oidc|id-token|ENEEDAUTH|need auth|not authorized|unauthor|401|403'; then
+            echo "::warning::$PKG@$V not published yet — configure the npm trusted publisher on npmjs.com; this will publish on the next run"
+            exit 0
+          fi
+          echo "::error::npm publish failed for an unexpected reason (see log above)"; exit 1

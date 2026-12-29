@@ -6,6 +6,10 @@
   "license": "MIT",
   "type": "module",
   "homepage": "https://www.openwebninja.com",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/OpenWeb-Ninja/openwebninja-mcp.git"
+  },
   "keywords": [
     "mcp",
     "model-context-protocol",
