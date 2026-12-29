@@ -59,8 +59,11 @@ jobs:
           out=$(npm publish 2>&1); rc=$?
           echo "$out"
           if [ "$rc" -eq 0 ]; then echo "::notice::published $PKG@$V"; exit 0; fi
-          if echo "$out" | grep -qiE 'trusted|oidc|id-token|ENEEDAUTH|need auth|not authorized|unauthor|401|403'; then
-            echo "::warning::$PKG@$V not published yet — configure the npm trusted publisher on npmjs.com; this will publish on the next run"
+          # Before the trusted publisher is configured, npm rejects the PUT as a permission error
+          # (E404 "do not have permission", or 401/403). Treat that as "waiting", not a failure, so the
+          # armed workflow stays green until Marc saves the publisher on npmjs.com, then publishes itself.
+          if echo "$out" | grep -qiE 'do not have permission|not authorized|unauthor|forbidden|need auth|ENEEDAUTH|EOTP|E40[134]|\b40[134]\b|trusted|oidc|id-token'; then
+            echo "::warning::$PKG@$V not published yet — configure the npm trusted publisher on npmjs.com (package Settings → Trusted publishing); this publishes on the next run"
             exit 0
           fi
           echo "::error::npm publish failed for an unexpected reason (see log above)"; exit 1
