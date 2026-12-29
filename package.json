@@ -46,7 +46,8 @@
     "eval": "node eval/run.mjs",
     "prepublishOnly": "npm run build",
     "test:http": "tsx --test test/http.test.ts",
-    "deploy:hosted": "bash scripts/deploy-hosted.sh"
+    "deploy:hosted": "bash scripts/deploy-hosted.sh",
+    "check:catalog": "npm run sync && npm run generate && node scripts/assert-no-drift.mjs"
   },
   "dependencies": {
     "@modelcontextprotocol/sdk": "^1.12.0",

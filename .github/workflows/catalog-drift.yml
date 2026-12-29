@@ -1,0 +1,56 @@
+name: catalog-drift
+
+# Fails when a legacy API or endpoint has gone live (or an own-x product was
+# published/hidden) and this repo's committed manifest was never regenerated.
+# This is the guard that would have caught the ~45-operation gap of 2026-12-29,
+# where legacy spec updates reached S3 but the MCP manifest was never re-synced.
+#
+# Runs daily and on every push that touches the manifest or its generators.
+# Needs read-only AWS creds (s3:ListBucket + s3:GetObject on
+# s3://openwebninja/portal/openapi/* and s3://openwebninja/catalog/v1/*) in this
+# repo's Actions secrets. Without them it warns and exits 0, so it is never a
+# false red — add the secrets to turn the guard on.
+
+on:
+  schedule:
+    - cron: '17 6 * * *'
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths:
+      - src/generated/manifest.ts
+      - scripts/sync-openapi.ts
+      - scripts/generate.ts
+      - scripts/assert-no-drift.mjs
+      - package.json
+
+permissions:
+  contents: read
+
+jobs:
+  drift:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    env:
+      AWS_DEFAULT_REGION: ${{ secrets.AWS_DEFAULT_REGION || 'us-east-1' }}
+      AWS_ACCESS_KEY_ID: ${{ secrets.AWS_ACCESS_KEY_ID }}
+      AWS_SECRET_ACCESS_KEY: ${{ secrets.AWS_SECRET_ACCESS_KEY }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: check for AWS read creds
+        id: creds
+        run: |
+          if [ -n "${AWS_ACCESS_KEY_ID:-}" ] && [ -n "${AWS_SECRET_ACCESS_KEY:-}" ]; then
+            echo "go=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "::warning::No AWS creds in this repo's Actions secrets. Add read-only AWS_ACCESS_KEY_ID / AWS_SECRET_ACCESS_KEY (s3:ListBucket + s3:GetObject on openwebninja/portal/openapi/* and openwebninja/catalog/v1/*) to enable the drift guard."
+            echo "go=false" >> "$GITHUB_OUTPUT"
+          fi
+      - if: steps.creds.outputs.go == 'true'
+        run: npm ci --no-audit --no-fund
+      - if: steps.creds.outputs.go == 'true'
+        name: assert the committed manifest matches the live specs
+        run: npm run check:catalog
