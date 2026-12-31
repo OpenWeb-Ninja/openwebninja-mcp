@@ -17,7 +17,7 @@ import {
 } from "../src/http.js";
 import { eventToRequest, handler } from "../src/lambda.js";
 
-const EXPECTED_TOOLS = manifest.apis.length + 1; // one per API + subscribe
+const EXPECTED_TOOLS = manifest.apis.length; // one per API
 const KEY_A = "ak_test_key_aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa";
 const KEY_B = "ak_test_key_bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb";
 const ENV_KEY = "ak_env_key_must_never_be_used_by_hosted_mode_xx";
@@ -57,6 +57,7 @@ beforeEach(() => {
 afterEach(() => {
   globalThis.fetch = realFetch;
   delete process.env.OPENWEBNINJA_API_KEY;
+  delete process.env.OPENWEBNINJA_SELF_SUBSCRIBE;
 });
 
 function post(path: string, body: unknown, headers: Record<string, string> = {}) {
@@ -166,7 +167,7 @@ test(`tools/list returns ${EXPECTED_TOOLS} tools through each auth form`, async 
     const { res, json } = await run(post(path, LIST, { "mcp-protocol-version": "2025-06-18", ...headers }));
     assert.equal(res.status, 200);
     assert.equal(json.result.tools.length, EXPECTED_TOOLS);
-    assert.ok(json.result.tools.some((t: any) => t.name === "subscribe"));
+    assert.ok(!json.result.tools.some((t: any) => t.name === "subscribe"));
   }
 });
 
@@ -190,7 +191,33 @@ test("concurrent requests with different keys stay isolated", async () => {
   assert.ok(!upstream.some((u) => u.key === ENV_KEY));
 });
 
-test("subscribe tool uses the caller's key", async () => {
+test("switched off, the subscribe tool answers with the portal steps and calls nothing upstream", async () => {
+  const { json } = await run(
+    post("/mcp", { jsonrpc: "2.0", id: 6, method: "tools/call", params: { name: "subscribe", arguments: { api_id: "jsearch" } } }, {
+      "x-api-key": KEY_B,
+    })
+  );
+  assert.equal(json.result.isError, true);
+  assert.match(json.result.content[0].text, /not available.*https:\/\/app\.openwebninja\.com.*Pricing tab/);
+  assert.equal(upstream.length, 0);
+});
+
+for (const [status, says] of [[401, /key may be missing or wrong/], [402, /no plan/], [403, /no plan/], [429, /rate limit .*retry once/]] as const) {
+  test(`an upstream ${status} sends the user to the portal and never names the subscribe tool`, async () => {
+    globalThis.fetch = (async () => new Response(JSON.stringify({ message: "refused" }), { status })) as typeof fetch;
+    const { json } = await run(post("/mcp", callJsearch(9), { "x-api-key": KEY_A }));
+    const text = json.result.content[0].text;
+    assert.equal(json.result.isError, true);
+    assert.match(text, says);
+    assert.match(text, /ask the user to sign in at https:\/\/app\.openwebninja\.com/);
+    assert.doesNotMatch(text, /subscribe/i);
+  });
+}
+
+test("switched on, the subscribe tool is listed and uses the caller's key", async () => {
+  process.env.OPENWEBNINJA_SELF_SUBSCRIBE = "1";
+  const { json: list } = await run(post("/mcp", LIST, { "x-api-key": KEY_B }));
+  assert.equal(list.result.tools.length, EXPECTED_TOOLS + 1);
   const { json } = await run(
     post("/mcp", { jsonrpc: "2.0", id: 6, method: "tools/call", params: { name: "subscribe", arguments: { api_id: "jsearch" } } }, {
       "x-api-key": KEY_B,

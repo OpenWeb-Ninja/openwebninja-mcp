@@ -1,6 +1,6 @@
 # OpenWeb Ninja MCP — Capabilities & Example Prompts
 
-One connection gives any MCP-compatible AI agent (Claude Desktop/Code, Cursor, Cline, Windsurf, and others) live access to **all 56 OpenWeb Ninja APIs as tools**. The user adds the server once with their API key, then just asks in plain English. The agent picks the right API, calls it, and answers. It can also **chain several APIs in one task** and **self-subscribe** to an API's free tier on demand.
+One connection gives any MCP-compatible AI agent (Claude Desktop/Code, Cursor, Cline, Windsurf, and others) live access to **all 62 OpenWeb Ninja APIs as tools**. The user adds the server once with their API key, then just asks in plain English. The agent picks the right API, calls it, and answers. It can also **chain several APIs in one task**.
 
 All outputs below are from real calls against the live server.
 
@@ -88,23 +88,27 @@ The user asks once; the agent runs the pipeline:
 
 ---
 
-## Self-service access
+## Access
 
+<!-- Off since Dec 31 2026 (OPENWEBNINJA_SELF_SUBSCRIBE=1 brings it back):
 If the agent reaches for an API the key isn't subscribed to, the tool returns a clear message telling it to call the **`subscribe`** tool, which grants that API's **free tier** on the spot (no charge, never alters a paid plan). The agent then retries and continues — so it can expand its own capabilities mid-task without the user touching the portal. *(Internal/experimental; pending the call on whether to keep it.)*
+-->
+
+Each API needs a plan on your key, and most have a free one. If the agent reaches for an API without a plan, the tool tells it to ask you to choose one on that API's Pricing tab at [app.openwebninja.com](https://app.openwebninja.com). The agent then retries with the same key.
 
 ---
 
-## Full catalog (56 tools)
+## Full catalog (62 tools)
 
-- **Search & SERP:** realtime_web_search, realtime_bing_search_data, web_search_autocomplete, ai_overviews, google_ai_mode, realtime_news_data, real_time_news_search, realtime_forums_search
-- **Local & maps:** local_business_data, local_business_database, yelp_business_data, realtime_tripadvisor_data, trustpilot_company_and_reviews, local_rank_tracker, driving_directions, waze, google_maps_traffic_alerts, ev_charge_finder
+- **Search & SERP:** realtime_web_search, realtime_bing_search_data, realtime_google_trends_data, web_search_autocomplete, ai_overviews, google_ai_mode, realtime_news_data, real_time_news_search, realtime_forums_search
+- **Local & maps:** local_business_data, local_business_database, yelp_business_data, realtime_yellow_pages_data, realtime_tripadvisor_data, realtime_booking_com_data, trustpilot_company_and_reviews, local_rank_tracker, driving_directions, waze, google_maps_traffic_alerts, ev_charge_finder
 - **Jobs & companies:** jsearch, realtime_linkedin_data, realtime_indeed_data, realtime_ziprecruiter_data, realtime_monster_data, job_salary_data, realtime_glassdoor_data, realtime_crunchbase_data
-- **Commerce & product:** realtime_amazon_data, realtime_product_search, real_time_walmart_data, realtime_target_data, real_time_ebay_data, realtime_aliexpress_data, realtime_costco_data, realtime_bestbuy_data, real_time_wayfair_data, realtime_homedepot_data, realtime_lowes_data, realtime_books_data, play_store_apps
+- **Commerce & product:** realtime_amazon_data, realtime_product_search, real_time_walmart_data, realtime_target_data, real_time_ebay_data, realtime_aliexpress_data, realtime_costco_data, realtime_bestbuy_data, real_time_wayfair_data, realtime_homedepot_data, realtime_lowes_data, realtime_books_data, play_store_apps, realtime_app_store_data, play_store_apps
 - **Real estate:** realtime_zillow_data, real_time_redfin_data
 - **Finance & events:** realtime_finance_data, realtime_events_data
 - **Contact & enrichment:** website_contacts_scraper, email_search, social_links_search, realtime_similarweb_data
 - **Visual:** realtime_image_search, realtime_lens_data, reverse_image_search, realtime_shorts_search, real_time_video_search
 - **AI engines (GEO):** chatgpt, gemini, copilot
-- **Utility:** web_unblocker
+- **Utility:** web_unblocker, realtime_github_data, realtime_google_patents_data
 
 *Coverage tested (2026-10-14): every tool reached its API; 41/50 returned live data end-to-end, 6 need a real id or argument to return data, and 3 hit transient upstream errors unrelated to the MCP.*

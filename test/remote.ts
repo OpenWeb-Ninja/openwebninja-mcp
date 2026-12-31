@@ -17,7 +17,7 @@ if (!KEY) {
   console.error("Set OPENWEBNINJA_API_KEY");
   process.exit(2);
 }
-const EXPECTED_TOOLS = manifest.apis.length + 1;
+const EXPECTED_TOOLS = manifest.apis.length;
 const hide = (s: string) => s.split(KEY).join("<key>").split(encodeURIComponent(KEY)).join("<key>");
 
 // Each key form runs a different JSearch query, so the four runs are independent of each other.

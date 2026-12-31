@@ -2,7 +2,7 @@
 
 Official [Model Context Protocol](https://modelcontextprotocol.io) server for [OpenWeb Ninja](https://www.openwebninja.com) APIs. Gives any MCP-compatible AI agent (Claude, Cursor, Cline, and others) real-time access to web search, local business data, jobs, e-commerce, real estate, finance, news, and more, through a single connection.
 
-One tool per API product (56 tools), each exposing that API's operations, plus a `subscribe` tool for adding an API's free tier on demand — 57 tools in total. Schemas are generated directly from OpenWeb Ninja's OpenAPI specs, so the server always matches the live APIs.
+One tool per API product (62 tools), each exposing that API's operations. Schemas are generated directly from OpenWeb Ninja's OpenAPI specs, so the server always matches the live APIs.
 
 ## Setup
 
@@ -13,7 +13,7 @@ There are two ways to connect:
 - **Hosted server (remote):** point your client at `https://mcp.openwebninja.com/mcp`. Nothing to install or run; works from claude.ai, Claude Code, Cursor, the Claude API and any client that speaks Streamable HTTP. See [Hosted server (remote)](#hosted-server-remote).
 - **Local server (stdio):** your client starts the server on your machine with `npx`, which fetches `@openwebninja/mcp-server` on demand. The client sections below set this up.
 
-Both expose the same 57 tools, and every call runs on your own API key.
+Both expose the same 62 tools, and every call runs on your own API key.
 
 ### Claude Desktop
 
@@ -160,15 +160,15 @@ Arguments are validated and type-coerced before the request is sent, and respons
 | `OPENWEBNINJA_API_KEY` | yes | Your OpenWeb Ninja API key (sent as `x-api-key`). |
 | `OPENWEBNINJA_BASE_URL` | no | Override the API host (defaults to `https://api.openwebninja.com`). For staging/testing. |
 
-## Available tools (57)
+## Available tools (62)
 
-**Search & discovery:** `realtime_web_search`, `realtime_bing_search_data`, `realtime_news_data`, `real_time_news_search`, `realtime_forums_search`, `web_search_autocomplete`, `realtime_image_search`, `reverse_image_search`, `realtime_lens_data`, `real_time_video_search`, `realtime_shorts_search`, `ai_overviews`, `google_ai_mode`, `social_links_search`
+**Search & discovery:** `realtime_web_search`, `realtime_bing_search_data`, `realtime_google_trends_data`, `realtime_news_data`, `real_time_news_search`, `realtime_forums_search`, `web_search_autocomplete`, `realtime_image_search`, `reverse_image_search`, `realtime_lens_data`, `real_time_video_search`, `realtime_shorts_search`, `ai_overviews`, `google_ai_mode`, `social_links_search`
 
-**Local & maps:** `local_business_data`, `local_business_database`, `yelp_business_data`, `realtime_tripadvisor_data`, `trustpilot_company_and_reviews`, `local_rank_tracker`, `driving_directions`, `waze`, `google_maps_traffic_alerts`, `ev_charge_finder`
+**Local & maps:** `local_business_data`, `local_business_database`, `yelp_business_data`, `realtime_yellow_pages_data`, `realtime_tripadvisor_data`, `realtime_booking_com_data`, `trustpilot_company_and_reviews`, `local_rank_tracker`, `driving_directions`, `waze`, `google_maps_traffic_alerts`, `ev_charge_finder`
 
 **Jobs & companies:** `jsearch`, `realtime_linkedin_data`, `realtime_indeed_data`, `realtime_ziprecruiter_data`, `realtime_monster_data`, `job_salary_data`, `realtime_glassdoor_data`, `realtime_crunchbase_data`
 
-**Commerce & product:** `realtime_amazon_data`, `realtime_product_search`, `real_time_walmart_data`, `realtime_target_data`, `real_time_ebay_data`, `realtime_aliexpress_data`, `realtime_costco_data`, `realtime_bestbuy_data`, `real_time_wayfair_data`, `realtime_homedepot_data`, `realtime_lowes_data`, `realtime_books_data`, `play_store_apps`
+**Commerce & product:** `realtime_amazon_data`, `realtime_product_search`, `real_time_walmart_data`, `realtime_target_data`, `real_time_ebay_data`, `realtime_aliexpress_data`, `realtime_costco_data`, `realtime_bestbuy_data`, `real_time_wayfair_data`, `realtime_homedepot_data`, `realtime_lowes_data`, `realtime_books_data`, `play_store_apps`, `realtime_app_store_data`
 
 **Real estate:** `realtime_zillow_data`, `real_time_redfin_data`
 
@@ -176,11 +176,12 @@ Arguments are validated and type-coerced before the request is sent, and respons
 
 **Contact & enrichment:** `website_contacts_scraper`, `email_search`, `realtime_similarweb_data`
 
-**Utility:** `web_unblocker`
+**Utility:** `web_unblocker`, `realtime_github_data`, `realtime_google_patents_data`
 
 **LLM relays:** `chatgpt`, `gemini`, `copilot`
 
-**Access:** `subscribe` (add an API's free tier on demand)
+<!-- Off since Dec 31 2026 (OPENWEBNINJA_SELF_SUBSCRIBE=1 brings it back; then 63 tools): **Access:** `subscribe` (add an API's free tier on demand) -->
+**Plans:** each API needs a plan on your key (most have a free one). Choose it on the API's Pricing tab at [app.openwebninja.com](https://app.openwebninja.com).
 
 ## Development
 

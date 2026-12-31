@@ -30,8 +30,8 @@ async function main() {
 
   // 1. tools/list
   const list = await client.listTools();
-  // One tool per API in the generated manifest, plus "subscribe".
-  const expectedTools = manifest.apis.length + 1;
+  // One tool per API in the generated manifest.
+  const expectedTools = manifest.apis.length;
   check(`lists ${expectedTools} tools`, list.tools.length === expectedTools, `got ${list.tools.length}`);
   const names = list.tools.map((t) => t.name);
   check(
